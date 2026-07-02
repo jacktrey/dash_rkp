@@ -1,7 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 
 const THIS_YEAR = new Date().getFullYear();
-const YEAR_OPTIONS = [THIS_YEAR - 1, THIS_YEAR, THIS_YEAR + 1];
 
 const rupiah = (v) =>
   v == null || v === '' || Number(v) === 0
@@ -18,8 +17,7 @@ const tdBase =
 const inputCls =
   'w-16 text-center border border-slate-300 rounded px-1 py-0.5 text-[11px] focus:outline-none focus:border-blue-400 bg-white';
 
-export default function RABDetail({ entityType, entityId, entityName, onBack }) {
-  const [ta, setTa]         = useState(THIS_YEAR);
+export default function RABDetail({ entityType, entityId, entityName, entityEntitas, ta = THIS_YEAR, onBack }) {
   const [rows, setRows]     = useState([]);
   const [values, setValues] = useState({}); // { template_id: { vol, frek, tarif } }
   const [dirty, setDirty]       = useState(false);
@@ -493,31 +491,15 @@ export default function RABDetail({ entityType, entityId, entityName, onBack }) 
             ← Kembali
           </button>
           <div>
-            <p className="text-sm font-bold text-slate-800">{entityName}</p>
-            <p className="text-xs text-slate-400 uppercase tracking-wide">{entityType}</p>
+            <p className="text-sm font-bold text-slate-800 max-w-md truncate" title={entityName}>{entityName}</p>
+            <p className="text-xs text-slate-500">
+              {entityEntitas && <span className="font-medium text-slate-600">{entityEntitas}</span>}
+              {entityEntitas && <span className="mx-1 text-slate-300">·</span>}
+              <span className="uppercase tracking-wide text-slate-400">{entityType}</span>
+            </p>
           </div>
         </div>
 
-        {/* TA selector */}
-        <div className="flex items-center gap-1.5">
-          <span className="text-xs text-slate-500 font-medium">TA:</span>
-          {YEAR_OPTIONS.map((y) => (
-            <button
-              key={y}
-              onClick={() => {
-                if (dirty && !window.confirm('Ada perubahan yang belum disimpan. Lanjutkan?')) return;
-                setTa(y);
-              }}
-              className={`px-3 py-1 rounded text-xs font-semibold border transition-colors ${
-                ta === y
-                  ? 'bg-[hsl(215,28%,17%)] text-white border-[hsl(215,28%,17%)]'
-                  : 'bg-white text-slate-600 border-slate-300 hover:border-slate-500'
-              }`}
-            >
-              {y}
-            </button>
-          ))}
-        </div>
 
         <div className="flex items-center gap-3">
           {mandays && (
@@ -568,9 +550,9 @@ export default function RABDetail({ entityType, entityId, entityName, onBack }) 
               ['Kode Output', kodeOutput],
               ['Rincian Output', eInfo.rincian ?? '-'],
               ['Jenis Pemeriksaan', eInfo.jenis ?? '-'],
-              ['Obrik', eInfo.obrik ?? entityType.toUpperCase()],
+              ['Obrik', entityName],
               ['Jumlah Output', '1'],
-              ['Entitas', entityName],
+              ['Entitas', entityEntitas || entityName],
             ].map(([label, value]) => (
               <tr key={label}>
                 <td className="bg-[hsl(215,28%,17%)] text-white font-medium text-[10px] uppercase tracking-wide px-3 py-1.5 border border-[hsl(215,28%,12%)] whitespace-nowrap">{label}</td>

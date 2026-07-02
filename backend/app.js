@@ -4,15 +4,23 @@ const dotenv = require('dotenv');
 
 dotenv.config();
 
-const entitiesRouter = require('./routes/entities');
-const mandaysRouter = require('./routes/mandays');
-const rabRouter = require('./routes/rab');
+const { verifyToken } = require('./middleware/auth');
+const authRouter      = require('./routes/auth');
+const entitiesRouter  = require('./routes/entities');
+const mandaysRouter   = require('./routes/mandays');
+const rabRouter       = require('./routes/rab');
 const activitiesRouter = require('./routes/activities');
-const uploadRouter = require('./routes/upload');
+const uploadRouter    = require('./routes/upload');
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+// Auth route — tidak memerlukan token
+app.use('/api/auth', authRouter);
+
+// Semua route lain wajib login
+app.use('/api', verifyToken);
 
 app.use('/api/entities', entitiesRouter);
 app.use('/api/mandays', mandaysRouter);

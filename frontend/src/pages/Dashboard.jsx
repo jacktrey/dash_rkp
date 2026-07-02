@@ -148,7 +148,21 @@ function TableLKPD({ rows, onDelete }) {
 }
 
 /* ── Tabel Kinerja — 7 kriteria skor ──────────────────────────── */
-function TableKinerja({ rows, onDelete }) {
+function SkorBtn({ onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      title="Edit skoring"
+      className="p-1 rounded border border-slate-200 text-slate-400 hover:text-emerald-600 hover:border-emerald-300 transition-colors"
+    >
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+      </svg>
+    </button>
+  );
+}
+
+function TableKinerja({ rows, onDelete, onEdit, onEditSkor }) {
   const kriteria = [
     ['keterbaharuan_topik',          'Keterbaruan Topik'],
     ['sensitivitas_topik',           'Sensitivitas Topik'],
@@ -159,18 +173,18 @@ function TableKinerja({ rows, onDelete }) {
     ['aksesibilitas_lokasi',         'Aksesibilitas Lokasi'],
   ];
   return (
-    <table className="w-full border-collapse text-xs">
+    <table className="w-full border-collapse text-xs table-fixed">
       <thead>
         <tr className="bg-slate-100">
-          <th className={thBase}>No</th>
-          <th className={thBase + ' !text-left min-w-[260px]'}>Objek Pemeriksaan</th>
-          <th className={thBase}>TA</th>
+          <th className={thBase + ' w-8'}>No</th>
+          <th className={thBase + ' !text-left w-48'}>Objek Pemeriksaan</th>
+          <th className={thBase + ' w-12'}>TA</th>
           {kriteria.map(([, label]) => (
-            <th key={label} className={thBase + ' bg-teal-50 text-teal-800 !whitespace-normal w-[72px] leading-snug'}>{label}</th>
+            <th key={label} className={thBase + ' bg-teal-50 text-teal-800 !whitespace-normal w-16 leading-snug'}>{label}</th>
           ))}
-          <th className={thBase + ' bg-purple-100 text-purple-800'}>Skor Total</th>
-          <th className={thBase + ' bg-purple-100 text-purple-800'}>Kategori</th>
-          <th className={thBase}>Aksi</th>
+          <th className={thBase + ' bg-purple-100 text-purple-800 w-16'}>Skor Total</th>
+          <th className={thBase + ' bg-purple-100 text-purple-800 w-20'}>Kategori</th>
+          <th className={thBase + ' w-24'}>Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -179,7 +193,7 @@ function TableKinerja({ rows, onDelete }) {
         ) : rows.map((e, i) => (
           <tr key={e.id} className="hover:bg-slate-50 transition-colors">
             <td className={tdBase + ' text-muted-foreground'}>{i + 1}</td>
-            <td className={tdBase + ' !text-left font-medium whitespace-normal leading-snug py-2'}>{e.name}</td>
+            <td className={tdBase + ' !text-left font-medium !whitespace-normal break-words leading-snug py-2'}>{e.name}</td>
             <td className={tdBase + ' font-semibold'}>{e.ta || '-'}</td>
             {kriteria.map(([field]) => (
               <td key={field} className={tdBase + ' bg-teal-50/30'}>{e[field] ?? '-'}</td>
@@ -189,7 +203,23 @@ function TableKinerja({ rows, onDelete }) {
               {e.category ? <Badge variant={BADGE_VARIANT[e.category] || 'outline'}>{e.category}</Badge>
                 : <span className="text-muted-foreground">-</span>}
             </td>
-            <td className={tdBase}><HapusBtn onDelete={() => onDelete?.(e.jenis_pemeriksaan, e.id)} /></td>
+            <td className={tdBase}>
+              <div className="flex items-center justify-center gap-1">
+                {onEditSkor && <SkorBtn onClick={() => onEditSkor(e)} />}
+                {onEdit && (
+                  <button
+                    onClick={() => onEdit(e)}
+                    title="Ubah jenis/nama pemeriksaan"
+                    className="p-1 rounded border border-slate-200 text-slate-400 hover:text-blue-600 hover:border-blue-300 transition-colors"
+                  >
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                    </svg>
+                  </button>
+                )}
+                <HapusBtn onDelete={() => onDelete?.(e.jenis_pemeriksaan, e.id)} />
+              </div>
+            </td>
           </tr>
         ))}
       </tbody>
@@ -198,34 +228,34 @@ function TableKinerja({ rows, onDelete }) {
 }
 
 /* ── Tabel PDTT — kolom penuh ──────────────────────────────────── */
-function TablePDTT({ rows, onDelete }) {
+function TablePDTT({ rows, onDelete, onEdit, onEditSkor }) {
   return (
-    <table className="w-full border-collapse text-xs">
+    <table className="w-full border-collapse text-xs table-fixed">
       <thead>
         <tr className="bg-slate-100">
-          <th className={thBase} rowSpan={2}>No</th>
-          <th className={thBase + ' !text-left min-w-[260px]'} rowSpan={2}>Objek Pemeriksaan</th>
-          <th className={thBase} rowSpan={2}>TA</th>
+          <th className={thBase + ' w-8'} rowSpan={2}>No</th>
+          <th className={thBase + ' !text-left w-48'} rowSpan={2}>Objek Pemeriksaan</th>
+          <th className={thBase + ' w-12'} rowSpan={2}>TA</th>
           <th className={thBase + ' bg-red-50 text-red-800'} colSpan={4}>Risiko Bawaan</th>
           <th className={thBase + ' bg-amber-50 text-amber-800'} colSpan={4}>Temuan Pemeriksaan</th>
           <th className={thBase + ' bg-blue-50 text-blue-800'} colSpan={4}>Kompleksitas</th>
-          <th className={thBase + ' bg-purple-100 text-purple-800'} rowSpan={2}>Total Score</th>
-          <th className={thBase + ' bg-purple-100 text-purple-800'} rowSpan={2}>Kategori</th>
-          <th className={thBase} rowSpan={2}>Aksi</th>
+          <th className={thBase + ' bg-purple-100 text-purple-800 w-10'} rowSpan={2}>Total</th>
+          <th className={thBase + ' bg-purple-100 text-purple-800 w-16'} rowSpan={2}>Kategori</th>
+          <th className={thBase + ' w-20'} rowSpan={2}>Aksi</th>
         </tr>
         <tr className="bg-slate-50">
-          <th className={thBase + ' bg-red-50 text-red-700'}>Kategori</th>
-          <th className={thBase + ' bg-red-50 text-red-700'}>Skor</th>
-          <th className={thBase + ' bg-red-50 text-red-700'}>Bobot</th>
-          <th className={thBase + ' bg-red-50 text-red-700'}>Bobot×Skor</th>
-          <th className={thBase + ' bg-amber-50 text-amber-700'}>Kategori</th>
-          <th className={thBase + ' bg-amber-50 text-amber-700'}>Skor</th>
-          <th className={thBase + ' bg-amber-50 text-amber-700'}>Bobot</th>
-          <th className={thBase + ' bg-amber-50 text-amber-700'}>Bobot×Skor</th>
-          <th className={thBase + ' bg-blue-50 text-blue-700'}>Kategori</th>
-          <th className={thBase + ' bg-blue-50 text-blue-700'}>Skor</th>
-          <th className={thBase + ' bg-blue-50 text-blue-700'}>Bobot</th>
-          <th className={thBase + ' bg-blue-50 text-blue-700'}>Bobot×Skor</th>
+          <th className={thBase + ' bg-red-50 text-red-700 w-16 !whitespace-normal leading-snug'}>Kategori</th>
+          <th className={thBase + ' bg-red-50 text-red-700 w-7'}>Skor</th>
+          <th className={thBase + ' bg-red-50 text-red-700 w-7'}>Bobot</th>
+          <th className={thBase + ' bg-red-50 text-red-700 w-10'}>B×S</th>
+          <th className={thBase + ' bg-amber-50 text-amber-700 w-16 !whitespace-normal leading-snug'}>Kategori</th>
+          <th className={thBase + ' bg-amber-50 text-amber-700 w-7'}>Skor</th>
+          <th className={thBase + ' bg-amber-50 text-amber-700 w-7'}>Bobot</th>
+          <th className={thBase + ' bg-amber-50 text-amber-700 w-10'}>B×S</th>
+          <th className={thBase + ' bg-blue-50 text-blue-700 w-16 !whitespace-normal leading-snug'}>Kategori</th>
+          <th className={thBase + ' bg-blue-50 text-blue-700 w-7'}>Skor</th>
+          <th className={thBase + ' bg-blue-50 text-blue-700 w-7'}>Bobot</th>
+          <th className={thBase + ' bg-blue-50 text-blue-700 w-10'}>B×S</th>
         </tr>
       </thead>
       <tbody>
@@ -238,17 +268,17 @@ function TablePDTT({ rows, onDelete }) {
           return (
             <tr key={e.id} className="hover:bg-slate-50 transition-colors">
               <td className={tdBase + ' text-muted-foreground'}>{i + 1}</td>
-              <td className={tdBase + ' !text-left font-medium whitespace-normal leading-snug py-2'}>{e.name}</td>
+              <td className={tdBase + ' !text-left font-medium !whitespace-normal break-words leading-snug py-2'}>{e.name}</td>
               <td className={tdBase + ' font-semibold'}>{e.ta || '-'}</td>
-              <td className={tdBase + ' bg-red-50/40'}>{e.risiko_bawaan || '-'}</td>
+              <td className={tdBase + ' bg-red-50/40 !whitespace-normal break-words leading-snug py-1.5'}>{e.risiko_bawaan || '-'}</td>
               <td className={tdBase + ' bg-red-50/40'}>{e.skor_risiko_bawaan ?? '-'}</td>
               <td className={tdBase + ' bg-red-50/40'}>{e.bobot_risiko_bawaan ?? '-'}</td>
               <td className={tdBase + ' bg-red-50/40 font-semibold text-red-800'}>{tRisiko || '-'}</td>
-              <td className={tdBase + ' bg-amber-50/40'}>{e.temuan_pemeriksaan || '-'}</td>
+              <td className={tdBase + ' bg-amber-50/40 !whitespace-normal break-words leading-snug py-1.5'}>{e.temuan_pemeriksaan || '-'}</td>
               <td className={tdBase + ' bg-amber-50/40'}>{e.skor_temuan ?? '-'}</td>
               <td className={tdBase + ' bg-amber-50/40'}>{e.bobot_temuan ?? '-'}</td>
               <td className={tdBase + ' bg-amber-50/40 font-semibold text-amber-800'}>{tTemuan || '-'}</td>
-              <td className={tdBase + ' bg-blue-50/40'}>{e.kompleksitas || '-'}</td>
+              <td className={tdBase + ' bg-blue-50/40 !whitespace-normal break-words leading-snug py-1.5'}>{e.kompleksitas || '-'}</td>
               <td className={tdBase + ' bg-blue-50/40'}>{e.skor_kompleksitas ?? '-'}</td>
               <td className={tdBase + ' bg-blue-50/40'}>{e.bobot_kompleksitas ?? '-'}</td>
               <td className={tdBase + ' bg-blue-50/40 font-semibold text-blue-800'}>{tKompleksitas || '-'}</td>
@@ -257,7 +287,23 @@ function TablePDTT({ rows, onDelete }) {
                 {e.category ? <Badge variant={BADGE_VARIANT[e.category] || 'outline'}>{e.category}</Badge>
                   : <span className="text-muted-foreground">-</span>}
               </td>
-              <td className={tdBase}><HapusBtn onDelete={() => onDelete?.(e.jenis_pemeriksaan, e.id)} /></td>
+              <td className={tdBase}>
+                <div className="flex items-center justify-center gap-1">
+                  {onEditSkor && <SkorBtn onClick={() => onEditSkor(e)} />}
+                  {onEdit && (
+                    <button
+                      onClick={() => onEdit(e)}
+                      title="Ubah jenis/nama pemeriksaan"
+                      className="p-1 rounded border border-slate-200 text-slate-400 hover:text-blue-600 hover:border-blue-300 transition-colors"
+                    >
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                      </svg>
+                    </button>
+                  )}
+                  <HapusBtn onDelete={() => onDelete?.(e.jenis_pemeriksaan, e.id)} />
+                </div>
+              </td>
             </tr>
           );
         })}
@@ -345,51 +391,43 @@ function TableSemua({ rows }) {
 }
 
 /* ── Dashboard utama ──────────────────────────────────────────── */
-export default function Dashboard({ entities, onDelete, onAdd }) {
-  const THIS_YEAR = new Date().getFullYear();
+export default function Dashboard({ entities, ta = new Date().getFullYear(), onDelete, onAdd, onEdit, onEditSkor }) {
   const [filter, setFilter] = useState('Semua');
-  const [ta, setTa]         = useState(THIS_YEAR);
-
-  const taOptions = [...new Set([
-    THIS_YEAR - 1, THIS_YEAR, THIS_YEAR + 1,
-    ...entities.map((e) => Number(e.ta)).filter(Boolean),
-  ])].sort((a, b) => a - b);
+  const [showInactive, setShowInactive] = useState(false);
 
   const byTa = entities.filter((e) => Number(e.ta) === ta);
+  const activeByTa   = byTa.filter((e) => e.is_active !== 0);
+  const inactiveByTa = byTa.filter((e) => e.is_active === 0);
 
-  const visible = filter === 'Semua'
-    ? byTa
-    : byTa.filter((e) => (e.jenis_pemeriksaan || '').toLowerCase() === filter.toLowerCase());
+  const filterFn = (arr) => filter === 'Semua'
+    ? arr
+    : arr.filter((e) => (e.jenis_pemeriksaan || '').toLowerCase() === filter.toLowerCase());
 
-  const emptyMsg = byTa.length === 0
-    ? `Belum ada data entitas untuk TA ${ta}.`
-    : `Tidak ada entitas dengan jenis pemeriksaan "${filter}" untuk TA ${ta}.`;
+  const visible         = filterFn(activeByTa);
+  const visibleInactive = filterFn(inactiveByTa);
+
+  const emptyMsg = activeByTa.length === 0
+    ? `Belum ada data entitas aktif untuk TA ${ta}.`
+    : `Tidak ada entitas aktif dengan jenis "${filter}" untuk TA ${ta}.`;
 
   return (
     <Card className="h-full flex flex-col">
       <CardHeader className="flex-col gap-3 !space-y-0 py-1.5">
         <div className="flex items-center justify-between">
           <CardTitle>Data Entitas dan Risiko</CardTitle>
-          <div className="flex items-center gap-3">
-            {/* Filter Tahun Anggaran */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">TA</span>
-              <div className="flex gap-1">
-                {taOptions.map((y) => (
-                  <button
-                    key={y}
-                    onClick={() => setTa(y)}
-                    className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors ${
-                      ta === y
-                        ? 'bg-[hsl(215,28%,17%)] text-white border-[hsl(215,28%,17%)]'
-                        : 'bg-white text-slate-500 border-slate-200 hover:border-slate-400 hover:text-slate-700'
-                    }`}
-                  >
-                    {y}
-                  </button>
-                ))}
-              </div>
-            </div>
+          <div className="flex items-center gap-2">
+            {inactiveByTa.length > 0 && (
+              <button
+                onClick={() => setShowInactive((s) => !s)}
+                className={`text-[12px] px-3 py-1.5 rounded border transition-colors ${
+                  showInactive
+                    ? 'bg-slate-700 text-white border-slate-700'
+                    : 'border-slate-300 text-slate-500 hover:border-slate-500'
+                }`}
+              >
+                {showInactive ? '▾ Sembunyikan Nonaktif' : `▸ Nonaktif (${inactiveByTa.length})`}
+              </button>
+            )}
             <Button size="sm" onClick={onAdd}>+ Tambah Entitas</Button>
           </div>
         </div>
@@ -411,17 +449,50 @@ export default function Dashboard({ entities, onDelete, onAdd }) {
       </CardHeader>
       <CardContent className="flex-1 min-h-0 p-0 overflow-hidden">
         <div className="overflow-auto h-full">
-            {visible.length === 0 ? (
-              <p className="py-8 text-center text-muted-foreground text-sm">{emptyMsg}</p>
-            ) : filter === 'Semua' ? (
-              <TableSemua rows={visible} onDelete={onDelete} />
-            ) : filter.toUpperCase() === 'PDTT' ? (
-              <TablePDTT rows={visible} onDelete={onDelete} />
-            ) : filter.toUpperCase() === 'KINERJA' ? (
-              <TableKinerja rows={visible} onDelete={onDelete} />
-            ) : (
-              <TableLKPD rows={visible} onDelete={onDelete} />
-            )}
+          {/* Tabel aktif */}
+          {visible.length === 0 ? (
+            <p className="py-8 text-center text-muted-foreground text-sm">{emptyMsg}</p>
+          ) : filter === 'Semua' ? (
+            <TableSemua rows={visible} onDelete={onDelete} />
+          ) : filter.toUpperCase() === 'PDTT' ? (
+            <TablePDTT rows={visible} onDelete={onDelete} onEdit={onEdit} onEditSkor={onEditSkor} />
+          ) : filter.toUpperCase() === 'KINERJA' ? (
+            <TableKinerja rows={visible} onDelete={onDelete} onEdit={onEdit} onEditSkor={onEditSkor} />
+          ) : (
+            <TableLKPD rows={visible} onDelete={onDelete} />
+          )}
+
+          {/* Tabel nonaktif (toggle) */}
+          {showInactive && visibleInactive.length > 0 && filter !== 'Semua' && (
+            <div className="mt-4 px-2 pb-4">
+              <div className="flex items-center gap-2 mb-2 px-2">
+                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">Nonaktif / Diarsipkan</span>
+                <div className="flex-1 h-px bg-slate-200" />
+              </div>
+              <div className="opacity-50 pointer-events-none select-none">
+                {filter.toUpperCase() === 'PDTT' ? (
+                  <TablePDTT rows={visibleInactive} />
+                ) : filter.toUpperCase() === 'KINERJA' ? (
+                  <TableKinerja rows={visibleInactive} />
+                ) : (
+                  <TableLKPD rows={visibleInactive} />
+                )}
+              </div>
+              <div className="flex flex-col gap-1 mt-2">
+                {visibleInactive.map((e) => (
+                  <div key={e.id} className="flex items-center justify-between px-3 py-1.5 bg-slate-50 border border-slate-200 rounded text-[11px] text-slate-400">
+                    <span className="font-medium">{e.name}</span>
+                    <button
+                      onClick={() => onEdit?.(e)}
+                      className="text-[11px] px-2 py-0.5 rounded border border-green-300 text-green-600 hover:bg-green-50 transition-colors"
+                    >
+                      ▶ Aktifkan
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </CardContent>
     </Card>

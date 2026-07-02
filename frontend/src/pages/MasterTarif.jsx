@@ -1,15 +1,13 @@
 import { useEffect, useState, useCallback } from 'react';
 
 const THIS_YEAR = new Date().getFullYear();
-const YEAR_OPTIONS = [THIS_YEAR - 1, THIS_YEAR, THIS_YEAR + 1];
 
 const rupiah = (v) =>
   v == null || v === '' || Number(v) === 0
     ? '-'
     : new Intl.NumberFormat('id-ID').format(Number(v));
 
-export default function MasterTarif({ onBack }) {
-  const [ta, setTa]             = useState(THIS_YEAR);
+export default function MasterTarif({ ta = THIS_YEAR, onBack }) {
   const [years, setYears]       = useState([]);
   const [template, setTemplate] = useState([]);
   const [tarifs, setTarifs]     = useState({});
@@ -40,7 +38,7 @@ export default function MasterTarif({ onBack }) {
     fetch('/api/rab/tarif/years')
       .then((r) => r.json())
       .then((yrs) => {
-        const merged = [...new Set([...YEAR_OPTIONS, ...yrs])].sort((a, b) => b - a);
+        const merged = [...new Set([THIS_YEAR - 1, THIS_YEAR, THIS_YEAR + 1, ...yrs])].sort((a, b) => b - a);
         setYears(merged);
       })
       .catch(console.error);
@@ -116,13 +114,21 @@ export default function MasterTarif({ onBack }) {
   let _curGroupLabel = null;
   let _curGroupRow   = null;
   const items = [];
+  const akunCodesWithItems = new Set();
   template.forEach((r) => {
     if (r.row_type === 'phase') { _curAkunLabel = null; _curAkunRow = null; _curGroupLabel = null; _curGroupRow = null; }
     if (r.row_type === 'akun')  { _curAkunLabel = r.akun_label || null; _curAkunRow = r; _curGroupLabel = null; _curGroupRow = null; }
     if (r.row_type === 'group') { _curGroupLabel = r.group_label ? `${r.group_code}  ${r.group_label}` : null; _curGroupRow = r; }
     if (r.row_type === 'item' || r.row_type === 'group_item') {
       const _isCustom = !!r.is_custom || !!_curAkunRow?.is_custom;
+      if (_curAkunRow) akunCodesWithItems.add(_curAkunRow.akun_code);
       items.push({ ...r, _akunLabel: _curAkunLabel, _akunRow: _curAkunRow, _groupLabel: _curGroupLabel, _groupRow: _curGroupRow, _isCustom });
+    }
+  });
+  // Akun custom yang tidak punya item — tampilkan sebagai baris khusus agar bisa dihapus
+  template.forEach((r) => {
+    if (r.row_type === 'akun' && r.is_custom && !akunCodesWithItems.has(r.akun_code)) {
+      items.push({ ...r, _akunLabel: r.akun_label, _akunRow: r, _groupLabel: null, _groupRow: null, _isCustom: true, _isEmptyAkun: true });
     }
   });
   const phases = [...new Set(items.map((r) => r.phase_code).filter(Boolean))];
@@ -328,23 +334,6 @@ export default function MasterTarif({ onBack }) {
             </div>
           </div>
 
-          {/* Tengah: TA selector */}
-          <div className="shrink-0 flex items-center gap-1.5">
-            <span className="text-xs text-slate-500 font-medium">TA:</span>
-            {[...new Set([...YEAR_OPTIONS, ...years])].sort((a, b) => b - a).map((y) => (
-              <button
-                key={y}
-                onClick={() => { if (dirty && !window.confirm('Ada perubahan yang belum disimpan. Lanjutkan?')) return; setTa(y); }}
-                className={`px-3 py-1 rounded text-xs font-semibold border transition-colors ${
-                  ta === y
-                    ? 'bg-[hsl(215,28%,17%)] text-white border-[hsl(215,28%,17%)]'
-                    : 'bg-white text-slate-600 border-slate-300 hover:border-slate-500'
-                }`}
-              >
-                {y}
-              </button>
-            ))}
-          </div>
 
           {/* Kanan: msg + changed + save */}
           <div className="shrink-0 flex items-center gap-2">
@@ -458,6 +447,37 @@ export default function MasterTarif({ onBack }) {
                     <td className={`px-2 py-1.5 border border-slate-200 text-[11px] ${tdCls ?? ''}`}>
                       {inlineVal(id, field, original) || original || ''}
                     </td>
+                  );
+                }
+
+                // Baris akun custom tanpa item — tampilkan khusus dengan tombol hapus
+                if (r._isEmptyAkun) {
+                  return (
+                    <tr key={r.id} className="bg-blue-50 group">
+                      <td className="px-2 py-1.5 border border-slate-200 text-slate-400 text-[11px]">{r.phase_code}</td>
+                      <td className="px-2 py-1.5 border border-slate-200 text-[11px]">
+                        <span className="font-mono text-[hsl(215,28%,25%)] font-semibold">{r.akun_code}</span>
+                      </td>
+                      <td className="px-2 py-1.5 border border-slate-200 text-[11px] italic text-blue-700" colSpan={5}>
+                        {r.akun_label || r.akun_code}
+                        <span className="ml-2 text-[10px] text-slate-400">(belum ada item)</span>
+                      </td>
+                      <td className="px-1.5 py-1 border border-slate-200 w-14 text-center">
+                        {confirmDeleteId === r.id ? (
+                          <span className="inline-flex items-center gap-1">
+                            <span className="text-[9px] text-slate-500">Hapus?</span>
+                            <button onClick={() => deleteCustomRow(r.id)} className="text-[9px] px-1 py-0.5 rounded bg-red-500 text-white">Ya</button>
+                            <button onClick={() => setConfirmDeleteId(null)} className="text-[9px] px-1 py-0.5 rounded border border-slate-300 text-slate-500">Batal</button>
+                          </span>
+                        ) : (
+                          <button onClick={() => setConfirmDeleteId(r.id)} className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-50 text-red-400 transition-opacity" title="Hapus akun">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
+                            </svg>
+                          </button>
+                        )}
+                      </td>
+                    </tr>
                   );
                 }
 

@@ -1,9 +1,12 @@
 const express = require('express');
 const pool = require('../db');
+const { requireAdmin } = require('../middleware/auth');
 const router = express.Router();
 const multer = require('multer');
 const xlsx = require('xlsx');
 const scoring = require('../lib/scoring');
+
+router.use(requireAdmin);
 
 const upload = multer({ storage: multer.memoryStorage() });
 

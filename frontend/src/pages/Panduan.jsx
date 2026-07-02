@@ -5,7 +5,7 @@ export default function Panduan({ onClose }) {
       <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-[hsl(215,28%,17%)] text-white rounded-t-xl">
         <div>
           <h2 className="text-[15px] font-bold tracking-tight">Panduan Penggunaan</h2>
-          <p className="text-slate-400 text-[11px] mt-0.5">Dashboard RKP — BPK Perwakilan Provinsi NTB</p>
+          <p className="text-slate-400 text-[11px] mt-0.5">Aplikasi Penyusunan RKP — BPK Perwakilan Provinsi NTB</p>
         </div>
         <button
           onClick={onClose}

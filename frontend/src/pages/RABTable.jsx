@@ -20,7 +20,7 @@ const rupiah = (v) =>
     ? '-'
     : new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v));
 
-function RABSubTable({ rows, onSelect }) {
+function RABSubTable({ rows, onSelect, onEdit }) {
   if (rows.length === 0) {
     return <p className="py-6 text-center text-muted-foreground text-sm">Belum ada data entitas.</p>;
   }
@@ -50,6 +50,20 @@ function RABSubTable({ rows, onSelect }) {
                 >
                   {r.entity_name || '-'}
                 </button>
+                {r.nama_entitas && (
+                  <p className="text-[11px] text-slate-500 font-normal mt-0.5">{r.nama_entitas}</p>
+                )}
+                {r.catatan_perubahan && (
+                  <span
+                    title={r.catatan_perubahan}
+                    className="ml-2 inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 border border-amber-300 cursor-help"
+                  >
+                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                    </svg>
+                    Diubah
+                  </span>
+                )}
               </td>
               <td className={tdBase + ' bg-purple-100'}>
                 {r.category
@@ -60,12 +74,25 @@ function RABSubTable({ rows, onSelect }) {
                 {rupiah(r.total_biaya)}
               </td>
               <td className={tdBase}>
-                <button
-                  onClick={() => onSelect(r)}
-                  className="text-blue-600 hover:text-white hover:bg-blue-600 border border-blue-200 hover:border-blue-600 rounded px-2 py-0.5 text-[11px] transition-colors"
-                >
-                  Detail RAB
-                </button>
+                <div className="flex items-center justify-center gap-1">
+                  <button
+                    onClick={() => onSelect(r)}
+                    className="text-blue-600 hover:text-white hover:bg-blue-600 border border-blue-200 hover:border-blue-600 rounded px-2 py-0.5 text-[11px] transition-colors"
+                  >
+                    Detail RAB
+                  </button>
+                  {onEdit && (
+                    <button
+                      onClick={() => onEdit(r)}
+                      title="Edit nama / jenis pemeriksaan"
+                      className="p-1 rounded border border-slate-200 text-slate-400 hover:text-blue-600 hover:border-blue-300 transition-colors"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                      </svg>
+                    </button>
+                  )}
+                </div>
               </td>
             </tr>
           ))}
@@ -83,7 +110,7 @@ function RABSubTable({ rows, onSelect }) {
 const THIS_YEAR = new Date().getFullYear();
 const YEAR_OPTIONS = [THIS_YEAR - 1, THIS_YEAR, THIS_YEAR + 1];
 
-export default function RABTable({ rabs, ta = THIS_YEAR, onTaChange, onSelect, onMasterTarif }) {
+export default function RABTable({ rabs, ta = THIS_YEAR, onSelect, onMasterTarif }) {
   const [viewMode, setViewMode] = React.useState('list'); // 'list' | 'rekap' | 'kategori' | 'gabung'
 
   const sem1 = rabs.filter((r) => (r.entity_type || '').toLowerCase() === 'lkpd');
@@ -116,29 +143,14 @@ export default function RABTable({ rabs, ta = THIS_YEAR, onTaChange, onSelect, o
             ))}
           </div>
 
-          {/* TA selector */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs text-slate-500 font-medium">TA:</span>
-            {YEAR_OPTIONS.map((y) => (
-              <button
-                key={y}
-                onClick={() => onTaChange?.(y)}
-                className={`px-3 py-1 rounded text-xs font-semibold border transition-colors ${
-                  ta === y
-                    ? 'bg-[hsl(215,28%,17%)] text-white border-[hsl(215,28%,17%)]'
-                    : 'bg-white text-slate-600 border-slate-300 hover:border-slate-500'
-                }`}
-              >
-                {y}
-              </button>
-            ))}
-          </div>
-          <button
-            onClick={onMasterTarif}
-            className="text-xs font-medium border border-slate-300 rounded px-3 py-1.5 text-slate-600 hover:text-slate-900 hover:border-slate-500 transition-colors"
-          >
-            Master Tarif
-          </button>
+          {onMasterTarif && (
+            <button
+              onClick={onMasterTarif}
+              className="text-xs font-medium border border-slate-300 rounded px-3 py-1.5 text-slate-600 hover:text-slate-900 hover:border-slate-500 transition-colors"
+            >
+              Master Tarif
+            </button>
+          )}
         </div>
       </CardHeader>
 

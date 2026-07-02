@@ -6,7 +6,6 @@ import {
 import MapGrafik from './MapGrafik';
 
 const THIS_YEAR = new Date().getFullYear();
-const YEAR_OPTIONS = [THIS_YEAR - 1, THIS_YEAR, THIS_YEAR + 1];
 
 const PHASE_META = {
   '051': { label: 'Perencanaan',         short: '051',  color: '#6366f1' },
@@ -59,8 +58,7 @@ function CustomTooltipRp({ active, payload }) {
   );
 }
 
-export default function DashboardRAB({ risks = [], entities = [] }) {
-  const [ta, setTa] = useState(THIS_YEAR);
+export default function DashboardRAB({ risks = [], entities = [], ta = THIS_YEAR }) {
   const [rabs, setRabs]         = useState([]);
   const [stats, setStats]       = useState(null);
   const [rekap, setRekap]       = useState(null);
@@ -126,22 +124,6 @@ export default function DashboardRAB({ risks = [], entities = [] }) {
           <div>
             <h2 className="text-base font-bold text-slate-800">Dashboard Anggaran Pemeriksaan</h2>
             <p className="text-xs text-slate-500 mt-0.5">Rekap RAB BPK Perwakilan Provinsi NTB</p>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs text-slate-500 font-medium">TA:</span>
-            {YEAR_OPTIONS.map((y) => (
-              <button
-                key={y}
-                onClick={() => setTa(y)}
-                className={`px-3 py-1 rounded text-xs font-semibold border transition-colors ${
-                  ta === y
-                    ? 'bg-[hsl(215,28%,17%)] text-white border-[hsl(215,28%,17%)]'
-                    : 'bg-white text-slate-600 border-slate-300 hover:border-slate-500'
-                }`}
-              >
-                {y}
-              </button>
-            ))}
           </div>
         </div>
 

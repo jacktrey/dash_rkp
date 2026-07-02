@@ -38,6 +38,9 @@ export default function EntityForm({ onCreated, onClose }) {
   const [jenisPemeriksaan, setJenisPemeriksaan] = useState('LKPD');
   const [ta, setTa] = useState(THIS_YEAR);
 
+  // Shared
+  const [namaEntitas, setNamaEntitas] = useState('');
+
   // LKPD / Kinerja fields
   const [name, setName] = useState('');
   const [govType, setGovType] = useState('Provinsi');
@@ -108,6 +111,7 @@ export default function EntityForm({ onCreated, onClose }) {
   const pdttCat = useMemo(() => kategori(pdttTotal), [pdttTotal]);
 
   function resetForm() {
+    setNamaEntitas('');
     setName(''); setTotalBelanja(''); setBelanjaPegawai(''); setAsetTotal('');
     setAccessibility('Mudah'); setRomm('Rendah'); setGovType('Provinsi');
     setKinerjaName(''); setKinerjaScores(Object.fromEntries(KINERJA_KRITERIA.map(k => [k.key, ''])));
@@ -127,6 +131,7 @@ export default function EntityForm({ onCreated, onClose }) {
         body = {
           ta,
           name: kinerjaName,
+          nama_entitas: namaEntitas.trim() || null,
           ...Object.fromEntries(KINERJA_KRITERIA.map(k => [k.key, Number(kinerjaScores[k.key]) || 0])),
           skor_total: kinerjaTotal,
           category: kinerjaCat,
@@ -135,6 +140,7 @@ export default function EntityForm({ onCreated, onClose }) {
         body = {
           ta,
           name: pdttName,
+          nama_entitas: namaEntitas.trim() || null,
           risiko_bawaan: risikoBawaan,
           skor_risiko_bawaan: Number(skorRisikoBawaan) || 0,
           bobot_risiko_bawaan: Number(bobotRisikoBawaan) || 0,
@@ -151,6 +157,7 @@ export default function EntityForm({ onCreated, onClose }) {
         body = {
           ta,
           name,
+          nama_entitas: namaEntitas.trim() || null,
           government_type: govType,
           total_belanja: Number(totalBelanja) || 0,
           belanja_pegawai: Number(belanjaPegawai) || 0,
@@ -255,9 +262,14 @@ export default function EntityForm({ onCreated, onClose }) {
           {isKinerja ? (
             <>
               <div className="space-y-1">
-                <Label>Objek Pemeriksaan</Label>
+                <Label>Nama Obrik (Objek Pemeriksaan Penuh)</Label>
                 <Input value={kinerjaName} onChange={e => setKinerjaName(e.target.value)} required
-                  placeholder="cth: Pemeriksaan Kinerja Efektivitas..." />
+                  placeholder="cth: Pemeriksaan Kinerja Efektivitas Manajemen Aset..." />
+              </div>
+              <div className="space-y-1">
+                <Label>Nama Entitas <span className="text-xs font-normal text-muted-foreground">(entitas yang diperiksa)</span></Label>
+                <Input value={namaEntitas} onChange={e => setNamaEntitas(e.target.value)}
+                  placeholder="cth: Pemerintah Kabupaten Lombok Barat" />
               </div>
               <Separator />
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Skor Kriteria (1–3)</p>
@@ -281,13 +293,18 @@ export default function EntityForm({ onCreated, onClose }) {
           ) : isPdtt ? (
             <>
               <div className="space-y-1">
-                <Label>Objek Pemeriksaan</Label>
+                <Label>Nama Obrik (Objek Pemeriksaan Penuh)</Label>
                 <Input
                   value={pdttName}
                   onChange={(e) => setPdttName(e.target.value)}
                   required
-                  placeholder="cth: Pemeriksaan Kinerja Dinas XYZ"
+                  placeholder="cth: Pemeriksaan PDTT Belanja Dinas XYZ"
                 />
+              </div>
+              <div className="space-y-1">
+                <Label>Nama Entitas <span className="text-xs font-normal text-muted-foreground">(entitas yang diperiksa)</span></Label>
+                <Input value={namaEntitas} onChange={e => setNamaEntitas(e.target.value)}
+                  placeholder="cth: Pemerintah Kabupaten Lombok Timur" />
               </div>
 
               <Separator />

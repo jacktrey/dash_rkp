@@ -1,5 +1,6 @@
 const express = require('express');
 const pool = require('../db');
+const { requireAdmin } = require('../middleware/auth');
 const router = express.Router();
 
 const THIS_YEAR = new Date().getFullYear();
@@ -22,10 +23,12 @@ router.get('/', async (req, res) => {
       const etbl = ENTITY_TABLE[type];
       const [rows] = await pool.query(`
         SELECT
-          '${type}'   AS entity_type,
+          '${type}'              AS entity_type,
           e.id,
-          e.name      AS entity_name,
+          e.name                 AS entity_name,
+          e.nama_entitas,
           e.category,
+          e.catatan_perubahan,
           COALESCE(SUM(
             COALESCE(v.vol,  0) *
             COALESCE(v.frek, 0) *
@@ -36,7 +39,8 @@ router.get('/', async (req, res) => {
           ON v.entity_type = '${type}' AND v.entity_id = e.id AND v.ta = ?
         LEFT JOIN rab_template t ON t.id = v.template_id
         LEFT JOIN rab_tarif_ta tt ON tt.template_id = v.template_id AND tt.ta = ?
-        GROUP BY e.id, e.name, e.category
+        WHERE e.is_active = 1
+        GROUP BY e.id, e.name, e.nama_entitas, e.category, e.catatan_perubahan
         ORDER BY e.id
       `, [year, year]);
       all.push(...rows);
@@ -340,7 +344,7 @@ router.get('/dashboard-stats', async (req, res) => {
 });
 
 // ── GET /api/rab/template ─────────────────────────────────────────
-router.get('/template', async (req, res) => {
+router.get('/template', requireAdmin, async (req, res) => {
   try {
     const [rows] = await pool.query('SELECT * FROM rab_template ORDER BY sort_order');
     res.json(rows);
@@ -351,7 +355,7 @@ router.get('/template', async (req, res) => {
 });
 
 // ── POST /api/rab/template/akun — tambah atau update header akun (+ opsional grup) ───
-router.post('/template/akun', async (req, res) => {
+router.post('/template/akun', requireAdmin, async (req, res) => {
   const { phase_code, akun_code, akun_label, group_code, group_label, komp_code, output_code } = req.body;
   if (!phase_code || !akun_code || !akun_label) {
     return res.status(400).json({ error: 'phase_code, akun_code, akun_label wajib diisi' });
@@ -415,7 +419,7 @@ router.post('/template/akun', async (req, res) => {
 });
 
 // ── POST /api/rab/template — tambah item baru ─────────────────────
-router.post('/template', async (req, res) => {
+router.post('/template', requireAdmin, async (req, res) => {
   const { phase_code, komp_code, output_code, akun_code, group_code, uraian, sat, default_tarif } = req.body;
   if (!phase_code || !akun_code || !uraian || !sat) {
     return res.status(400).json({ error: 'phase_code, akun_code, uraian, sat wajib diisi' });
@@ -444,7 +448,7 @@ router.post('/template', async (req, res) => {
 
 // ── POST /api/rab/template/:id/add-pct-row?pct=30&ta= ─────────────
 // Buat baris turunan (misal: Penginapan 30% Pagu) dari baris induk
-router.post('/template/:id/add-pct-row', async (req, res) => {
+router.post('/template/:id/add-pct-row', requireAdmin, async (req, res) => {
   const parentId = Number(req.params.id);
   const pct      = Number(req.query.pct) || 30;
   const year     = ta(req);
@@ -508,20 +512,67 @@ router.post('/template/:id/add-pct-row', async (req, res) => {
 });
 
 // ── DELETE /api/rab/template/:id — hapus baris turunan atau custom item ──
-router.delete('/template/:id', async (req, res) => {
+router.delete('/template/:id', requireAdmin, async (req, res) => {
   const id = Number(req.params.id);
   const conn = await pool.getConnection();
   try {
-    const [[row]] = await conn.query('SELECT id, derived_from_id, is_custom, row_type FROM rab_template WHERE id = ?', [id]);
+    const [[row]] = await conn.query(
+      'SELECT id, derived_from_id, is_custom, row_type, akun_code FROM rab_template WHERE id = ?', [id]
+    );
     if (!row) return res.status(404).json({ error: 'Baris tidak ditemukan' });
     const canDelete = row.derived_from_id ||
-      (row.is_custom && ['item', 'group_item'].includes(row.row_type));
+      (row.is_custom && ['item', 'group_item', 'akun', 'group'].includes(row.row_type));
     if (!canDelete) return res.status(400).json({ error: 'Baris tidak dapat dihapus' });
 
     await conn.beginTransaction();
+
+    if (row.row_type === 'akun') {
+      // Hapus semua item, group_item, dan group di bawah akun ini, beserta entity values-nya
+      const [children] = await conn.query(
+        `SELECT id FROM rab_template WHERE akun_code = ? AND row_type IN ('item','group_item','group')`,
+        [row.akun_code]
+      );
+      for (const c of children) {
+        await conn.query('DELETE FROM rab_entity_values WHERE template_id = ?', [c.id]);
+        await conn.query('DELETE FROM rab_tarif_ta WHERE template_id = ?', [c.id]);
+      }
+      if (children.length) {
+        await conn.query(
+          `DELETE FROM rab_template WHERE akun_code = ? AND row_type IN ('item','group_item','group')`,
+          [row.akun_code]
+        );
+      }
+    }
+
+    // Hapus baris itu sendiri
     await conn.query('DELETE FROM rab_entity_values WHERE template_id = ?', [id]);
     await conn.query('DELETE FROM rab_tarif_ta WHERE template_id = ?', [id]);
     await conn.query('DELETE FROM rab_template WHERE id = ?', [id]);
+
+    // Auto-cascade: jika ini item terakhir di bawah akun custom, hapus juga akun header + group
+    if (row.akun_code && ['item', 'group_item'].includes(row.row_type)) {
+      const [[{ cnt }]] = await conn.query(
+        `SELECT COUNT(*) AS cnt FROM rab_template WHERE akun_code = ? AND row_type IN ('item','group_item')`,
+        [row.akun_code]
+      );
+      if (cnt === 0) {
+        const [akunRows] = await conn.query(
+          `SELECT id FROM rab_template WHERE akun_code = ? AND row_type IN ('akun','group') AND is_custom = 1`,
+          [row.akun_code]
+        );
+        for (const ar of akunRows) {
+          await conn.query('DELETE FROM rab_entity_values WHERE template_id = ?', [ar.id]);
+          await conn.query('DELETE FROM rab_tarif_ta WHERE template_id = ?', [ar.id]);
+        }
+        if (akunRows.length) {
+          await conn.query(
+            `DELETE FROM rab_template WHERE akun_code = ? AND row_type IN ('akun','group') AND is_custom = 1`,
+            [row.akun_code]
+          );
+        }
+      }
+    }
+
     await conn.commit();
     res.json({ success: true });
   } catch (err) {
@@ -534,7 +585,7 @@ router.delete('/template/:id', async (req, res) => {
 });
 
 // ── PATCH /api/rab/template/:id — update satu atau beberapa field ──
-router.patch('/template/:id', async (req, res) => {
+router.patch('/template/:id', requireAdmin, async (req, res) => {
   const ALLOWED = ['default_tarif', 'uraian', 'sat', 'akun_label', 'group_code', 'group_label'];
   const updates = {};
   for (const f of ALLOWED) {
@@ -555,7 +606,7 @@ router.patch('/template/:id', async (req, res) => {
 });
 
 // ── GET /api/rab/tarif/years — daftar TA yang tersedia ────────────
-router.get('/tarif/years', async (req, res) => {
+router.get('/tarif/years', requireAdmin, async (req, res) => {
   try {
     const [rows] = await pool.query(
       'SELECT DISTINCT ta FROM rab_tarif_ta ORDER BY ta DESC'
@@ -568,7 +619,7 @@ router.get('/tarif/years', async (req, res) => {
 });
 
 // ── GET /api/rab/tarif/:ta — tarif untuk satu tahun ───────────────
-router.get('/tarif/:ta', async (req, res) => {
+router.get('/tarif/:ta', requireAdmin, async (req, res) => {
   try {
     const [rows] = await pool.query(
       'SELECT template_id, tarif, pct FROM rab_tarif_ta WHERE ta = ?', [req.params.ta]
@@ -582,7 +633,7 @@ router.get('/tarif/:ta', async (req, res) => {
 
 // ── POST /api/rab/tarif/:ta — batch upsert tarif satu tahun ───────
 // Body: [{ template_id, tarif, pct }, ...]
-router.post('/tarif/:ta', async (req, res) => {
+router.post('/tarif/:ta', requireAdmin, async (req, res) => {
   const year = Number(req.params.ta);
   const values = req.body;
   if (!Array.isArray(values)) return res.status(400).json({ error: 'Body harus array' });
@@ -610,7 +661,7 @@ router.post('/tarif/:ta', async (req, res) => {
 });
 
 // ── POST /api/rab/tarif/:ta/copy-from/:fromTa — salin tarif dari TA lain
-router.post('/tarif/:ta/copy-from/:fromTa', async (req, res) => {
+router.post('/tarif/:ta/copy-from/:fromTa', requireAdmin, async (req, res) => {
   const toYear   = Number(req.params.ta);
   const fromYear = Number(req.params.fromTa);
   try {
