@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import Dashboard from './pages/Dashboard';
+import Risiko from './pages/Risiko';
 import DashboardRAB from './pages/DashboardRAB';
 import RiskTable from './pages/RiskTable';
 import RABTable from './pages/RABTable';
@@ -12,6 +12,7 @@ import Panduan from './pages/Panduan';
 import Login from './pages/Login';
 import EntityEditModal from './pages/EntityEditModal';
 import EntityScoreModal from './pages/EntityScoreModal';
+import ConfirmDialog from './components/ui/confirm-dialog';
 import { cn } from './lib/utils';
 
 const THIS_YEAR   = new Date().getFullYear();
@@ -39,6 +40,8 @@ export default function App() {
   const [editEntity, setEditEntity]           = useState(null);
   const [scoreEntity, setScoreEntity]         = useState(null);
   const [showPanduan, setShowPanduan] = useState(false);
+  const [deleteEntityTarget, setDeleteEntityTarget] = useState(null); // { type, id, name }
+  const [deletingEntity, setDeletingEntity]         = useState(false);
 
   // Patch global fetch agar semua /api call otomatis menyertakan token
   useEffect(() => {
@@ -98,11 +101,23 @@ export default function App() {
   useEffect(() => { if (auth) { loadEntities(); loadRisks(); } }, [auth]);
   useEffect(() => { if (auth) { loadRabs(ta); } }, [auth, ta]);
 
-  async function deleteEntity(type, id) {
-    if (!window.confirm('Hapus entitas ini?')) return;
-    await fetch(`/api/entities/${type}/${id}`, { method: 'DELETE' });
-    setEntities((s) => s.filter((e) => !(e.id === id && e.jenis_pemeriksaan === type)));
-    setRisks((s) => s.filter((r) => !(r.entity_id === id && r.entity_type === type)));
+  function deleteEntity(type, id, name) {
+    setDeleteEntityTarget({ type, id, name });
+  }
+
+  async function confirmDeleteEntity() {
+    if (!deleteEntityTarget) return;
+    const { type, id } = deleteEntityTarget;
+    setDeletingEntity(true);
+    try {
+      await fetch(`/api/entities/${type}/${id}`, { method: 'DELETE' });
+      setEntities((s) => s.filter((e) => !(e.id === id && e.jenis_pemeriksaan === type)));
+      setRisks((s) => s.filter((r) => !(r.entity_id === id && r.entity_type === type)));
+      setRabs((s) => s.filter((r) => !(r.id === id && r.entity_type === type)));
+      setDeleteEntityTarget(null);
+    } finally {
+      setDeletingEntity(false);
+    }
   }
 
   async function deleteRisk(type, id) {
@@ -239,7 +254,7 @@ export default function App() {
 
         {tab === 'entitas' && (
           <div className="h-full max-w-screen-2xl mx-auto">
-            <Dashboard
+            <Risiko
             entities={entities}
             ta={ta}
             onDelete={deleteEntity}
@@ -354,6 +369,17 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* Konfirmasi Hapus Entitas */}
+      <ConfirmDialog
+        open={!!deleteEntityTarget}
+        title="Hapus Entitas"
+        message={deleteEntityTarget ? `Data "${deleteEntityTarget.name}" akan dihapus permanen dan tidak dapat dikembalikan.` : ''}
+        confirmLabel="Ya, Hapus"
+        loading={deletingEntity}
+        onConfirm={confirmDeleteEntity}
+        onCancel={() => setDeleteEntityTarget(null)}
+      />
     </div>
   );
 }

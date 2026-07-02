@@ -1,5 +1,8 @@
 import { useState } from 'react';
 
+// LKPD (Sem I) bersifat wajib/mandatory — jenisnya tidak bisa diubah.
+// Hanya obrik Sem II (Kinerja/PDTT) yang bisa saling bertukar jenis.
+const JENIS_LABELS = { lkpd: 'LKPD (Sem I)', kinerja: 'Kinerja (Sem II)', pdtt: 'PDTT (Sem II)' };
 const JENIS_OPTIONS = [
   { value: 'kinerja', label: 'Kinerja (Sem II)' },
   { value: 'pdtt',    label: 'PDTT (Sem II)' },
@@ -66,7 +69,7 @@ export default function EntityEditModal({ entity, onSaved, onToggle, onClose }) 
       {/* Info lama */}
       <div className="bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-[12px] text-slate-600">
         <span className="font-medium text-slate-400 text-[10px] uppercase tracking-wide block mb-1">Data saat ini</span>
-        <p><span className="text-slate-400">Jenis:</span> {JENIS_OPTIONS.find(j => j.value === entity.jenis_pemeriksaan)?.label}</p>
+        <p><span className="text-slate-400">Jenis:</span> {JENIS_LABELS[entity.jenis_pemeriksaan]}</p>
         <p className="mt-0.5"><span className="text-slate-400">Obrik:</span> {entity.name}</p>
         {entity.nama_entitas && (
           <p className="mt-0.5"><span className="text-slate-400">Entitas:</span> {entity.nama_entitas}</p>
@@ -82,22 +85,30 @@ export default function EntityEditModal({ entity, onSaved, onToggle, onClose }) 
       <div className="space-y-3">
         <div>
           <label className="block text-[12px] font-medium text-slate-600 mb-1">Jenis Pemeriksaan</label>
-          <select
-            value={newType}
-            onChange={e => setNewType(e.target.value)}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-[13px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            {JENIS_OPTIONS.map(j => (
-              <option key={j.value} value={j.value}>{j.label}</option>
-            ))}
-          </select>
-          {typeChanged && (
-            <p className="mt-1 text-[11px] text-amber-600 flex items-center gap-1">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-              </svg>
-              Data RAB akan dipindahkan ke jenis pemeriksaan baru. Data scoring perlu diisi ulang.
+          {entity.jenis_pemeriksaan === 'lkpd' ? (
+            <p className="w-full border border-slate-200 rounded-lg px-3 py-2 text-[13px] text-slate-400 bg-slate-50">
+              LKPD (Sem I) — wajib, tidak dapat diubah
             </p>
+          ) : (
+            <>
+              <select
+                value={newType}
+                onChange={e => setNewType(e.target.value)}
+                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-[13px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                {JENIS_OPTIONS.map(j => (
+                  <option key={j.value} value={j.value}>{j.label}</option>
+                ))}
+              </select>
+              {typeChanged && (
+                <p className="mt-1 text-[11px] text-amber-600 flex items-center gap-1">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                  </svg>
+                  Data RAB akan dipindahkan ke jenis pemeriksaan baru. Data scoring perlu diisi ulang.
+                </p>
+              )}
+            </>
           )}
         </div>
 
@@ -138,7 +149,7 @@ export default function EntityEditModal({ entity, onSaved, onToggle, onClose }) 
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-[13px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
             <p className="mt-1 text-[11px] text-slate-400">
-              Akan otomatis dicatat: "Awalnya: {JENIS_OPTIONS.find(j => j.value === entity.jenis_pemeriksaan)?.label} — {entity.name}"
+              Akan otomatis dicatat: "Awalnya: {JENIS_LABELS[entity.jenis_pemeriksaan]} — {entity.name}"
             </p>
           </div>
         )}

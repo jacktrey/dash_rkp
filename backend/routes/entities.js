@@ -286,6 +286,7 @@ router.delete('/:type/:id', async (req, res) => {
   const mandaysTbl = { lkpd: 'mandays_lkpd', kinerja: 'mandays_kinerja', pdtt: 'mandays_pdtt' }[type];
   try {
     await pool.query(`DELETE FROM ${mandaysTbl} WHERE entity_id = ?`, [req.params.id]);
+    await pool.query(`DELETE FROM rab_entity_values WHERE entity_type = ? AND entity_id = ?`, [type, req.params.id]);
     await pool.query(`DELETE FROM ${tbl} WHERE id = ?`, [req.params.id]);
     res.json({ success: true });
   } catch (err) {

@@ -77,7 +77,8 @@ router.get('/rekap', async (req, res) => {
           ON v.entity_type = ? AND v.entity_id = e.id AND v.ta = ? AND v.template_id = t.id
         LEFT JOIN rab_tarif_ta tt
           ON tt.template_id = t.id AND tt.ta = ?
-        WHERE t.row_type IN ('item', 'group_item')
+        WHERE e.is_active = 1
+          AND t.row_type IN ('item', 'group_item')
           AND t.phase_code IN ('052', '053')
         ORDER BY e.id, t.sort_order
       `, [type, year, year]);
@@ -138,9 +139,9 @@ router.get('/rekap-gabung', async (req, res) => {
 
     const [[counts]] = await pool.query(`
       SELECT
-        (SELECT COUNT(*) FROM entities_lkpd) +
-        (SELECT COUNT(*) FROM entities_kinerja) +
-        (SELECT COUNT(*) FROM entities_pdtt) AS total_entities
+        (SELECT COUNT(*) FROM entities_lkpd    WHERE is_active = 1) +
+        (SELECT COUNT(*) FROM entities_kinerja WHERE is_active = 1) +
+        (SELECT COUNT(*) FROM entities_pdtt    WHERE is_active = 1) AS total_entities
     `);
 
     const valMap = {};
@@ -170,7 +171,7 @@ router.get('/rekap-kategori', async (req, res) => {
     for (const type of ['lkpd', 'kinerja', 'pdtt']) {
       const etbl = ENTITY_TABLE[type];
       const [entities] = await pool.query(
-        `SELECT id, name, category FROM ${etbl} ORDER BY id`
+        `SELECT id, name, category FROM ${etbl} WHERE is_active = 1 ORDER BY id`
       );
       const [totals] = await pool.query(`
         SELECT v.entity_id, t.phase_code, t.akun_code,
@@ -289,7 +290,8 @@ router.get('/rekap-totals', async (req, res) => {
         LEFT JOIN rab_entity_values v
           ON v.entity_type = ? AND v.entity_id = e.id AND v.ta = ? AND v.template_id = t.id
         LEFT JOIN rab_tarif_ta tt ON tt.template_id = t.id AND tt.ta = ?
-        WHERE t.row_type IN ('item','group_item') AND t.phase_code IN ('052','053')
+        WHERE e.is_active = 1
+          AND t.row_type IN ('item','group_item') AND t.phase_code IN ('052','053')
         ORDER BY e.id, t.sort_order
       `, [type, year, year]);
 
@@ -690,7 +692,7 @@ router.post('/entity/:type/apply-all', async (req, res) => {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
-    const [entities] = await conn.query(`SELECT id FROM ${etbl}`);
+    const [entities] = await conn.query(`SELECT id FROM ${etbl} WHERE is_active = 1`);
     for (const entity of entities) {
       for (const v of values) {
         await conn.query(

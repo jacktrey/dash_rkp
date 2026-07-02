@@ -1,5 +1,6 @@
 const express = require('express');
 const pool = require('../db');
+const scoring = require('../lib/scoring');
 const router = express.Router();
 
 const TABLE = {
@@ -28,18 +29,45 @@ router.get('/:type/:entityId', async (req, res) => {
 });
 
 // GET /api/mandays — gabungan 3 tabel
+// LKPD (Sem I): hanya entitas yang sudah punya baris mandays (INNER JOIN, tak berubah).
+// Kinerja & PDTT (Sem II): selalu mengikuti entitas aktif di tab Risiko (LEFT JOIN),
+// dengan man/days default dari rumus kategori bila belum pernah diisi manual.
 router.get('/', async (req, res) => {
   try {
     const all = [];
-    for (const type of ['lkpd', 'kinerja', 'pdtt']) {
+
+    const [lkpdRows] = await pool.query(`
+      SELECT 'lkpd' AS entity_type, m.*, e.name AS entity_name, e.category
+      FROM ${TABLE.lkpd} m
+      JOIN ${ENTITY_TABLE.lkpd} e ON m.entity_id = e.id
+      WHERE e.is_active = 1
+      ORDER BY m.id
+    `);
+    all.push(...lkpdRows);
+
+    for (const type of ['kinerja', 'pdtt']) {
       const [rows] = await pool.query(`
-        SELECT '${type}' AS entity_type, m.*, e.name AS entity_name, e.category
-        FROM ${TABLE[type]} m
-        JOIN ${ENTITY_TABLE[type]} e ON m.entity_id = e.id
-        ORDER BY m.id
+        SELECT '${type}' AS entity_type, e.id AS entity_id, m.id AS id,
+               m.man_min, m.man_max, m.days_min, m.days_max,
+               e.name AS entity_name, e.category
+        FROM ${ENTITY_TABLE[type]} e
+        LEFT JOIN ${TABLE[type]} m ON m.entity_id = e.id
+        WHERE e.is_active = 1
+        ORDER BY e.id
       `);
-      all.push(...rows);
+      for (const r of rows) {
+        const isComputed = r.id == null;
+        all.push({
+          ...r,
+          man_min:  isComputed ? scoring.manPendahuluan(r.category) : r.man_min,
+          man_max:  isComputed ? scoring.manTerinci(r.category)     : r.man_max,
+          days_min: isComputed ? 60 : r.days_min,
+          days_max: isComputed ? 90 : r.days_max,
+          is_computed: isComputed,
+        });
+      }
     }
+
     res.json(all);
   } catch (err) {
     console.error(err);

@@ -43,9 +43,19 @@ function MandaysTable({ rows, onDelete }) {
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={`${r.entity_type}-${r.id}`} className="hover:bg-slate-50 transition-colors">
+            <tr key={`${r.entity_type}-${r.entity_id ?? r.id}`} className="hover:bg-slate-50 transition-colors">
               <td className={tdBase + ' text-muted-foreground'}>{i + 1}</td>
-              <td className={tdBase + ' !text-left font-medium whitespace-normal leading-snug py-2'}>{r.entity_name || '-'}</td>
+              <td className={tdBase + ' !text-left font-medium whitespace-normal leading-snug py-2'}>
+                {r.entity_name || '-'}
+                {r.is_computed && (
+                  <span
+                    title="Belum pernah diisi manual — nilai Man/Days dihitung otomatis dari kategori"
+                    className="ml-1 inline-flex shrink-0 items-center px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[9px] font-semibold align-middle cursor-help whitespace-nowrap"
+                  >
+                    Otomatis
+                  </span>
+                )}
+              </td>
               <td className={tdBase + ' bg-purple-100'}>
                 {r.category
                   ? <Badge variant={BADGE_VARIANT[r.category] || 'outline'}>{r.category}</Badge>
@@ -62,12 +72,14 @@ function MandaysTable({ rows, onDelete }) {
                 {(r.man_max || 0) * (r.days_max || 0)}
               </td>
               <td className={tdBase}>
-                <button
-                  onClick={() => onDelete?.(r.entity_type, r.id)}
-                  className="text-rose-500 hover:text-white hover:bg-rose-500 border border-rose-200 hover:border-rose-500 rounded px-2 py-0.5 text-[11px] transition-colors"
-                >
-                  Hapus
-                </button>
+                {r.id != null && (
+                  <button
+                    onClick={() => onDelete?.(r.entity_type, r.id)}
+                    className="text-rose-500 hover:text-white hover:bg-rose-500 border border-rose-200 hover:border-rose-500 rounded px-2 py-0.5 text-[11px] transition-colors"
+                  >
+                    Hapus
+                  </button>
+                )}
               </td>
             </tr>
           ))}

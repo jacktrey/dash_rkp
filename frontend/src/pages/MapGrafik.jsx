@@ -84,6 +84,23 @@ const LEGEND = [
   { color: '#e2e8f0', label: 'Tidak ada data' },
 ];
 
+// ntb.geojson + ntb-provinsi.geojson totalnya ~6MB — cukup fetch & parse sekali per
+// sesi, supaya tab Dashboard tidak terasa lambat tiap kali di-buka ulang (komponen
+// ini unmount/mount lagi setiap pindah tab).
+let geoDataPromise = null;
+function loadGeoData() {
+  if (!geoDataPromise) {
+    geoDataPromise = Promise.all([
+      fetch('/ntb-provinsi.geojson').then((r) => r.json()),
+      fetch('/ntb.geojson').then((r) => r.json()),
+    ]).catch((err) => {
+      geoDataPromise = null; // izinkan retry kalau gagal
+      throw err;
+    });
+  }
+  return geoDataPromise;
+}
+
 export default function MapGrafik({ entities }) {
   const containerRef = useRef(null);
   const mapRef       = useRef(null);
@@ -105,7 +122,19 @@ export default function MapGrafik({ entities }) {
       attributionControl: false,
     });
     mapRef.current = map;
+
+    // Container peta ada di dalam layout flex (dashboard + chart di sampingnya)
+    // yang ukurannya belum tentu final saat map dibuat — tanpa invalidateSize()
+    // di sini, Leaflet memakai ukuran lama/salah dan polygon jadi terpotong
+    // atau salah posisi. ResizeObserver menjaga peta tetap sinkron kalau
+    // ukuran container berubah kapan pun (tab dibuka, sidebar, resize window).
+    const resizeObserver = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    resizeObserver.observe(containerRef.current);
+
     return () => {
+      resizeObserver.disconnect();
       map.remove();
       mapRef.current = kabLayerRef.current = cntLayerRef.current = ctrlRef.current = null;
     };
@@ -119,11 +148,14 @@ export default function MapGrafik({ entities }) {
     if (cntLayerRef.current) { cntLayerRef.current.remove(); cntLayerRef.current = null; }
     if (ctrlRef.current)     { ctrlRef.current.remove();     ctrlRef.current     = null; }
 
-    Promise.all([
-      fetch('/ntb-provinsi.geojson').then((r) => r.json()),
-      fetch('/ntb.geojson').then((r) => r.json()),
-    ]).then(([provData, kabData]) => {
-      if (!mapRef.current) return;
+    // Cegah race: kalau efek ini dijalankan ulang (mis. React StrictMode
+    // me-mount dua kali) sebelum promise sebelumnya selesai, jangan sampai
+    // .then() yang basi ikut menambahkan layer/tombol duplikat ke peta.
+    let cancelled = false;
+
+    loadGeoData().then(([provData, kabData]) => {
+      if (cancelled || !mapRef.current) return;
+      map.invalidateSize();
 
       // ── Layer 1: Kabupaten/Kota ─────────────────────────────
       const kabLayer = L.geoJSON(kabData, {
@@ -193,7 +225,9 @@ export default function MapGrafik({ entities }) {
         },
       });
       ctrlRef.current = new ProvinsiControl().addTo(map);
-    }).catch((err) => console.error('GeoJSON load error:', err));
+    }).catch((err) => { if (!cancelled) console.error('GeoJSON load error:', err); });
+
+    return () => { cancelled = true; };
   }, [entities, provinsiEntities]);
 
   return (
